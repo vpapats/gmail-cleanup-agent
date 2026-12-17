@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import json
 from datetime import date
 from pathlib import Path
@@ -9,6 +10,8 @@ import yaml
 
 from src.triage import DailySummaryConfig, TriageConfig, TriageRunner
 
+
+from src.private_audit import public_counters, seal
 
 RUN_RESULT_FILENAME = "run-result.json"
 
@@ -82,7 +85,7 @@ def persist_run_result(audit_dir: Path, stats: dict[str, int]) -> Path:
     audit_dir.mkdir(parents=True, exist_ok=True)
     result_path = audit_dir / RUN_RESULT_FILENAME
     result_path.write_text(
-        json.dumps(stats, ensure_ascii=False, sort_keys=True) + "\n",
+        json.dumps(public_counters(stats), ensure_ascii=False, sort_keys=True) + "\n",
         encoding="utf-8",
     )
     return result_path
@@ -132,6 +135,11 @@ def main() -> None:
     audit_dir = Path(args.audit_dir)
     runner = TriageRunner(config=config, audit_dir=audit_dir)
     stats = runner.run()
+    stats = public_counters(stats)
+    if os.getenv("GITHUB_ACTIONS") == "true" and os.getenv("GMAIL_FOMO_STATE_KEY"):
+        records = audit_dir / "audit.jsonl"
+        encrypted = seal(os.environ["GITHUB_RUN_ID"], records.read_bytes() if records.exists() else b"")
+        (audit_dir / "weekly.fernet").write_bytes(encrypted)
     persist_run_result(audit_dir, stats)
     print("Run complete:", stats)
     require_clean_run(stats)
