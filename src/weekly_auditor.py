@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 
 import requests
 
+from src.private_audit import unseal
 from src.gmail_client import GmailClient
 from src.model_response import parse_json_object_content
 from src.models import MessageContext
@@ -169,15 +170,29 @@ class GitHubAuditSource:
             ),
             None,
         )
+        name = "weekly.fernet"
         if not artifact or artifact.get("expired"):
-            return None
+            # A migrated run has no artifact under its original workflow.
+            response = self.session.get(
+                f"https://api.github.com/repos/{self.repository}/actions/artifacts",
+                params={"name": "protected-weekly-v1"}, timeout=30,
+            )
+            response.raise_for_status()
+            artifact = next((a for a in response.json()["artifacts"]
+                             if a["name"] == "protected-weekly-v1" and not a["expired"]), None)
+            if not artifact:
+                return None
+            name = f"{run_id}.fernet"
         download = self.session.get(artifact["archive_download_url"], timeout=60)
         download.raise_for_status()
         with zipfile.ZipFile(io.BytesIO(download.content)) as archive:
-            name = next((n for n in archive.namelist() if n.endswith("audit.jsonl")), None)
-            if not name:
+            if name in archive.namelist():
+                raw = unseal(run_id, archive.read(name)).decode("utf-8")
+            elif name == "weekly.fernet" and "audit.jsonl" in archive.namelist():
+                # Legacy runs remain readable until their originals are removed.
+                raw = archive.read("audit.jsonl").decode("utf-8", errors="replace")
+            else:
                 return None
-            raw = archive.read(name).decode("utf-8", errors="replace")
         records: list[dict[str, Any]] = []
         for line in raw.splitlines():
             if not line.strip():

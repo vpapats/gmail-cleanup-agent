@@ -179,7 +179,7 @@ def _exact_summaries(
                 id=message_id,
                 format="full",
             ),
-            operation=f"summary read for message {message_id}",
+            operation="summary read",
             sleep=sleep,
         )
         payload = message.get("payload") or {}

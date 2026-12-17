@@ -146,7 +146,7 @@ jobs:
             args+=(--recheck-kept)
             echo "- Corrective review: existing AI/Kept messages included" >> "$GITHUB_STEP_SUMMARY"
           fi
-          PYTHONPATH=. python scripts/run_triage.py "${args[@]}"
+          PYTHONPATH=. python scripts/run_triage.py "${args[@]}" 2>/dev/null || { echo "::error::Triage failed. Check safe counters."; exit 1; }
 
       - name: Verify sent Gmail summary and receipt dates
         if: steps.schedule-gate.outputs.run == 'true' && steps.gmail-auth.outcome == 'success' && steps.triage.outcome == 'success'
@@ -159,6 +159,8 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: triage-audit-${{ github.run_id }}
-          path: audit/
+          path: |
+            audit/run-result.json
+            audit/weekly.fernet
           if-no-files-found: error
           retention-days: 30

@@ -10,6 +10,8 @@ The files under `config/`, `src/`, and `.github/workflows/` remain the source of
 
 ## Weekly quality auditor
 
+Public Actions artifacts contain allowlisted numeric counters and authenticated Fernet ciphertext bound to the run ID. Raw CSV and JSONL stay on the ephemeral runner. The weekly auditor needs the same GMAIL_FOMO_STATE_KEY as triage. Keep this key available through the audit retention period. The manual Protect legacy audits workflow creates a verified encrypted JSONL backup with a 30-day lifetime and never deletes originals.
+
 The repository includes a read-only weekly auditor. Every Monday at 09:00 `Europe/Athens` it downloads the audit artifacts from all successful scheduled Gmail Triage runs in the previous calendar week, independently re-evaluates every unique labeling decision with `google/gemini-3.1-flash-lite`, and sends exactly one concise Greek conclusions email.
 
 The weekly job never creates, removes, or changes Gmail labels and does not alter workflow configuration at runtime. Its only Gmail write is the conclusions email. If artifacts or message content are unavailable, the email reports the missing evidence instead of inventing results. A deterministic email ID prevents duplicate sends on reruns.

@@ -1,0 +1,29 @@
+name: Protect legacy audits
+on: workflow_dispatch
+permissions:
+  actions: read
+  contents: read
+jobs:
+  protect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -r requirements.txt
+      - run: PYTHONPATH=. python scripts/protect_legacy.py 2>/dev/null
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GMAIL_FOMO_STATE_KEY: ${{ secrets.GMAIL_FOMO_STATE_KEY }}
+      - uses: actions/upload-artifact@v6
+        with:
+          name: protected-weekly-v1
+          path: |
+            protected/*.fernet
+            protected/manifest.json
+          retention-days: 30
+          if-no-files-found: error

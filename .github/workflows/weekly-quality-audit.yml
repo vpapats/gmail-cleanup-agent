@@ -27,6 +27,7 @@ jobs:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY_AETHERISPC }}
       OPENROUTER_MODEL: google/gemini-3.1-flash-lite
       OPENROUTER_MAX_ATTACHMENT_BYTES: ${{ vars.OPENROUTER_MAX_ATTACHMENT_BYTES || '750000' }}
+      GMAIL_FOMO_STATE_KEY: ${{ secrets.GMAIL_FOMO_STATE_KEY }}
       GITHUB_TOKEN: ${{ github.token }}
     steps:
       - name: Select 09:00 Europe/Athens run
@@ -56,7 +57,7 @@ jobs:
         if: steps.schedule-gate.outputs.run == 'true'
         run: |
           missing=0
-          for key in GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET GOOGLE_REFRESH_TOKEN OPENROUTER_API_KEY GITHUB_TOKEN; do
+          for key in GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET GOOGLE_REFRESH_TOKEN OPENROUTER_API_KEY GITHUB_TOKEN GMAIL_FOMO_STATE_KEY; do
             if [ -z "${!key}" ]; then
               echo "::error::Missing required credential: ${key}"
               missing=1
@@ -66,4 +67,4 @@ jobs:
 
       - name: Run weekly quality auditor
         if: steps.schedule-gate.outputs.run == 'true'
-        run: PYTHONPATH=. python scripts/run_weekly_audit.py
+        run: PYTHONPATH=. python scripts/run_weekly_audit.py 2>/dev/null
