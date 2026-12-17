@@ -158,6 +158,7 @@ def build_daily_summary(
             ]
         )
         if historical_matches:
+            seen_messages: set[str] = set()
             for match in historical_matches:
                 lines.extend([f"{match.year}: {match.matched_count} matching email(s)", ""])
                 for message in match.messages:
@@ -165,7 +166,12 @@ def build_daily_summary(
                     sender = sender_name or sender_email or message.sender or "Unknown sender"
                     if sender_email and sender_email not in sender:
                         sender = f"{sender} <{sender_email}>"
-                    gmail_url = _gmail_thread_url(message.message_id, mailbox="all")
+                    if not message.message_id or message.message_id in seen_messages:
+                        raise ValueError("Missing or repeated historical message ID")
+                    seen_messages.add(message.message_id)
+                    gmail_url = _gmail_thread_url(
+                        message.thread_id or message.message_id, mailbox="all"
+                    )
                     if not gmail_url:
                         raise ValueError("Historical message has no Gmail ID")
                     lines.extend(

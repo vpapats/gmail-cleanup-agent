@@ -327,7 +327,7 @@ def _verify_previous_year_received_date_section(body: str, summary_date: date) -
             "Previous-year date check has neither matches nor a no-match result"
         )
     seen_years: set[int] = set()
-    seen_links: set[str] = set()
+    grouped_rows = 0
     for index, group in enumerate(groups):
         year, count = map(int, group.groups())
         end = groups[index + 1].start() if index + 1 < len(groups) else len(section)
@@ -338,12 +338,13 @@ def _verify_previous_year_received_date_section(body: str, summary_date: date) -
             )
         seen_years.add(year)
         for row in group_rows:
-            if int(row.group(1)) != year or row.group(3) in seen_links:
+            if int(row.group(1)) != year:
                 raise SummaryVerificationError(
-                    "Previous-year email year or Gmail link is duplicated or incorrect"
+                    "Previous-year email year is incorrect"
                 )
-            seen_links.add(row.group(3))
-    if groups and len(seen_links) != len(rows):
+            # Multiple replies may legitimately share one Gmail conversation.
+            grouped_rows += 1
+    if groups and grouped_rows != len(rows):
         raise SummaryVerificationError("Previous-year email appears outside its year group")
 
     review_counts = list(HISTORICAL_REVIEW_COUNTS_RE.finditer(review_section))

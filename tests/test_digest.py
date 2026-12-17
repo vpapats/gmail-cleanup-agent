@@ -2,6 +2,8 @@ from datetime import date
 
 import json
 
+import pytest
+
 from src.digest import DigestItem, build_daily_summary, summarize_for_digest
 from src.feedback import FeedbackReview
 from src.models import (
@@ -68,6 +70,7 @@ def test_daily_summary_includes_previous_year_received_date_matches():
         messages=(
             HistoricalMatchedEmail(
                 message_id="m-old",
+                thread_id="t-old",
                 sender="Sender <sender@example.com>",
                 subject="Annual notice",
                 received_at="2025-10-19T21:30:00+00:00",
@@ -91,9 +94,15 @@ def test_daily_summary_includes_previous_year_received_date_matches():
     assert "Previous-year emails received on 20/10 (today, 20/10/2026)" in body
     assert "2025: 2 matching email(s)" in body
     assert body.count("Received: 2025-10-20") == 2
+    with pytest.raises(ValueError, match="repeated historical message"):
+        build_daily_summary(
+            [], date(2026, 10, 20),
+            historical_target_date=date(2026, 10, 20),
+            historical_matches=[match, match],
+        )
     assert "Annual notice" in body
     assert "Another message" in body
-    assert "Open in Gmail: https://mail.google.com/mail/u/0/#all/m-old" in body
+    assert "Open in Gmail: https://mail.google.com/mail/u/0/#all/t-old" in body
     assert "Open in Gmail: https://mail.google.com/mail/u/0/#all/m-old-2" in body
 
 

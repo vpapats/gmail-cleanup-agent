@@ -148,6 +148,7 @@ def test_previous_year_received_date_scan_uses_athens_boundaries_and_skips_inval
             "message_id": message_id,
             "sender": "sender@example.com",
             "subject": "Leap-day email",
+            "thread_id": "thread-leap",
             "received_at": "2020-02-28T22:15:00+00:00",
         }
         for message_id in message_ids
@@ -165,6 +166,7 @@ def test_previous_year_received_date_scan_uses_athens_boundaries_and_skips_inval
     assert matches[0].year == 2020
     assert matches[0].matched_count == 1
     assert matches[0].message_ids == ("m-leap",)
+    assert matches[0].messages[0].thread_id == "thread-leap"
     assert matches[0].messages[0].received_at == "2020-02-28T22:15:00+00:00"
 
 
@@ -332,6 +334,7 @@ def test_metadata_batches_at_most_50_and_preserves_order():
 
     assert client.service.batch_sizes == [50, 50, 1]
     assert [item["message_id"] for item in metadata] == ids
+    assert metadata[0]["thread_id"] == "thread-1"
     assert metadata[0]["subject"] == "Subject m-0"
 
 
