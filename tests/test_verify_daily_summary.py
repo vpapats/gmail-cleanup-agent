@@ -472,13 +472,12 @@ def test_missing_link_for_any_matching_historical_message_is_rejected():
         verify_daily_summary(FakeService([_message(body=body)]), TARGET_DATE)
 
 
-def test_duplicate_matching_historical_links_are_rejected():
+def test_two_replies_in_one_thread_are_valid():
     body = _two_matching_historical_messages_body().replace(
         "#all/m-old-2", "#all/m-old-1"
     )
 
-    with pytest.raises(SummaryVerificationError, match="duplicated or incorrect"):
-        verify_daily_summary(FakeService([_message(body=body)]), TARGET_DATE)
+    verify_daily_summary(FakeService([_message(body=body)]), TARGET_DATE)
 
 
 def test_matching_year_count_must_equal_the_number_of_listed_messages():

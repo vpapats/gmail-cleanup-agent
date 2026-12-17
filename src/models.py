@@ -38,6 +38,7 @@ class HistoricalMatchedEmail:
     sender: str
     subject: str
     received_at: str
+    thread_id: str = ""
 
 
 @dataclass(frozen=True)

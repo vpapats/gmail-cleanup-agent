@@ -153,6 +153,7 @@ class GmailClient:
                 emails = tuple(
                     HistoricalMatchedEmail(
                         message_id=metadata["message_id"],
+                        thread_id=metadata.get("thread_id", ""),
                         sender=metadata["sender"],
                         subject=metadata["subject"] or "(no subject)",
                         received_at=metadata["received_at"],
@@ -279,6 +280,7 @@ class GmailClient:
             ) from err
         return {
             "message_id": message_id,
+            "thread_id": message.get("threadId") or "",
             "sender": " ".join(headers.get("from", "Unknown sender").split())[:300],
             "subject": " ".join(headers.get("subject", "").split())[:500],
             "received_at": received_at,
